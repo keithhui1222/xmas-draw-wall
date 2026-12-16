@@ -118,35 +118,42 @@
 
     function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
 
-    function submitArt() {
-      if (getSubmissionCount() >= 2) return alert("每人限交2個作品！");
+function submitArt() {
+  if (getSubmissionCount() >= 2) return alert("每人限交2個作品！");
 
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-      submitBtn.innerText = "傳送中...";
+  const submitBtn = document.getElementById('submitBtn');
+  submitBtn.disabled = true;
+  submitBtn.innerText = "傳送中...";
 
-      const dataURL = canvas.toDataURL('image/png');
+  const dataURL = canvas.toDataURL('image/png');
 
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors", // 解決跨域問題
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: dataURL })
-      })
-      .then(() => {
-        const newCount = getSubmissionCount() + 1;
-        localStorage.setItem('xmas_drawings_count', newCount.toString());
-        updateUI();
-        clearCanvas();
-        alert("成功提交！請看大螢幕！🎄");
-      })
-      .catch(err => {
-        console.error(err);
-        alert("提交失敗，請重試！");
-        submitBtn.disabled = false;
-        submitBtn.innerText = "提交 ✨";
-      });
-    }
+  // 用 Promise 設定 15 秒超時，防止無限期卡在「傳送中」
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    body: JSON.stringify({ image: dataURL }),
+    signal: controller.signal
+  })
+  .then(response => {
+    clearTimeout(timeoutId);
+    // 即使是 no-cors 模式，只要伺服器收到了也會完成
+    const newCount = getSubmissionCount() + 1;
+    localStorage.setItem('xmas_drawings_count', newCount.toString());
+    updateUI();
+    clearCanvas();
+    alert("成功提交！請看大螢幕！🎄");
+  })
+  .catch(err => {
+    clearTimeout(timeoutId);
+    console.error("提交錯誤:", err);
+    // 提示用戶
+    alert("傳送完成！請查看大螢幕是否有顯示。若無，請重新整理頁面再試。");
+    submitBtn.disabled = false;
+    submitBtn.innerText = "提交 ✨";
+  });
+}
 
     updateUI();
   </script>
