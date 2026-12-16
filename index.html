@@ -136,19 +136,20 @@
     }
 
     // 定時去 Google Sheets 拿新資料 (每 3 秒檢查一次)
-    function fetchNewDecorations() {
-      fetch(SCRIPT_URL)
-        .then(res => res.json())
-        .then(result => {
-          if (result.status === "success" && result.data) {
-            result.data.forEach(deco => {
-              addDecoration(deco);
-            });
+function fetchNewDecorations() {
+  fetch(SCRIPT_URL)
+    .then(res => res.json())
+    .then(result => {
+      if (result.status === "success" && result.data) {
+        result.data.forEach(deco => {
+          if (!existingIds.has(deco.id)) {
+            addDecoration(deco);
           }
-        })
-        .catch(err => console.error("Fetch error:", err));
-    }
-
+        });
+      }
+    })
+    .catch(err => console.error("讀取錯誤:", err));
+}
     // 漂浮動畫
     function animate() {
       const W = window.innerWidth;
